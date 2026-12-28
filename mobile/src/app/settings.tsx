@@ -16,7 +16,7 @@ const PERMISSION_TEXT = {
 } as const;
 
 export default function SettingsScreen() {
-  const { reminderPermission, requestReminders, clearEverything, memories, nudgeWhenEmpty, setNudgeWhenEmpty } = useMemoryStore();
+  const { reminderPermission, requestReminders, clearEverything, memories, nudgeWhenEmpty, setNudgeWhenEmpty, cloud } = useMemoryStore();
   const [busy, setBusy] = useState(false);
   const voice = isVoiceAvailable();
   const [scheduledCount, setScheduledCount] = useState<number | null>(null);
@@ -102,6 +102,12 @@ export default function SettingsScreen() {
           <Body muted>Scheduled on this phone: {scheduledCount === null ? 'unknown' : scheduledCount}</Body>
           <Button label="Send a test reminder in 1 minute" variant="secondary" onPress={() => void sendTest()} style={styles.spaced} />
           {testStatus ? <Body muted>{testStatus}</Body> : null}
+        </Card>
+
+        <SectionLabel>Cloud</SectionLabel>
+        <Card>
+          <Body muted>{cloud.configured ? (cloud.signedIn ? `Syncing as ${cloud.email ?? 'your account'}.` : 'Sign in to sync your memories to Supabase.') : 'Cloud sync is not set up in this build.'}</Body>
+          <Button label="Cloud account" variant="secondary" onPress={() => router.push('/account')} style={styles.spaced} />
         </Card>
 
         <SectionLabel>Voice</SectionLabel>

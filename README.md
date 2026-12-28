@@ -100,3 +100,18 @@ The backend stores memories in any Postgres database. Supabase works directly.
 4. Start the backend: `uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000`. Tables are created on startup.
 
 The mobile app never receives the database URL or the Hugging Face token.
+
+## Mobile app on Supabase (direct)
+
+The app stores and syncs memories in Supabase, protected by row-level security.
+
+1. In Supabase, open **SQL Editor**, paste `supabase/schema.sql`, and run it.
+2. Under **Authentication → Sign In / Providers**, keep **Email** enabled. Turn off **Confirm email** if you want to sign in straight after creating an account.
+3. Put the public values in your build:
+   - Locally: copy `mobile/.env.example` to `mobile/.env.local` and fill it in.
+   - On GitHub: in the `memora` repo, go to Settings → Secrets and variables → Actions → **Variables**, and add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+4. Rebuild the APK. In the app, open Settings → **Cloud account** and sign in.
+
+The publishable key is safe in the app because row-level security limits each user to their own rows. Never add the service-role key to the app.
+
+Limits: signing out keeps the phone's copy. Changes made on another phone appear only after you sign in again. Hugging Face chat is not yet wired through Supabase, so chat answers still come from the rules on the phone.

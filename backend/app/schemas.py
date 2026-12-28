@@ -87,3 +87,38 @@ class SearchOut(BaseModel):
     query: str
     description: str
     results: list[MemoryOut]
+
+
+class ChatIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(min_length=1, max_length=1000)
+    memories: list[str] = Field(default_factory=list, max_length=20)
+    pending: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("message")
+    @classmethod
+    def message_not_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("message must not be blank")
+        return stripped
+
+    @field_validator("memories")
+    @classmethod
+    def memories_are_short(cls, value: list[str]) -> list[str]:
+        if any(len(item) > 500 for item in value):
+            raise ValueError("each memory must be 500 characters or fewer")
+        return value
+
+    @field_validator("pending")
+    @classmethod
+    def pending_are_short(cls, value: list[str]) -> list[str]:
+        if any(len(item) > 200 for item in value):
+            raise ValueError("each pending task must be 200 characters or fewer")
+        return value
+
+
+class ChatOut(BaseModel):
+    reply: str
+    model: str

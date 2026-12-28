@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Annotated
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,11 +11,13 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.database import make_engine, make_session_factory
 from app.models import ActionRecord, Base, MemoryRecord
-from app.schemas import ActionOut, MemoryIn, MemoryOut, SearchOut
+from app.llm import LlmUnavailable, ask_model, build_messages
+from app.schemas import ActionOut, ChatIn, ChatOut, MemoryIn, MemoryOut, SearchOut
 from app.search import matches
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, http_client: httpx.Client | None = None) -> FastAPI:
     config = settings or get_settings()
+    client = http_client or httpx.Client()
     engine = make_engine(config.database_url)
     Base.metadata.create_all(engine)
     factory = make_session_factory(engine)
@@ -86,6 +89,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             f'Stored memories matching "{q.strip()}"' if hits else "No stored memory matches this search."
         )
         return SearchOut(query=q, description=description, results=hits[:50])
+
+    @app.post("/v1/chat", response_model=ChatOut)
+    def chat(payload: ChatIn) -> ChatOut:
+        messages = build_messages(payload.message, payload.memories, payload.pending)
+        try:
+            reply = ask_model(token=config.hf_token, model=config.hf_model, messages=messages, client=client)
+        except LlmUnavailable as error:
+            status_code = 503 if not config.hf_token else 502
+            raise HTTPException(status_code=status_code, detail=str(error)) from error
+        return ChatOut(reply=reply, model=config.hf_model)
 
     @app.delete("/v1/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT)
     def delete_memory(memory_id: str, session: SessionDep) -> Response:

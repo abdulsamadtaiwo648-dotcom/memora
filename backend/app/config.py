@@ -10,6 +10,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./memora.db"
     max_list_limit: int = 200
+    hf_token: str | None = None
+    hf_model: str = "meta-llama/Llama-3.1-8B-Instruct"
 
 
 @lru_cache

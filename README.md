@@ -85,3 +85,18 @@ Authentication is not implemented yet. Do not expose this service to the interne
 ## Design
 
 Dark charcoal surfaces with a single warm orange accent, following the approved reference interface. The brief's blue/violet accents were replaced by that reference's orange. Tokens live in `mobile/src/theme/tokens.ts`.
+
+## Backend on Supabase
+
+The backend stores memories in any Postgres database. Supabase works directly.
+
+1. Create a Supabase project and copy its **pooler** connection string (Project Settings → Database → Connection string → Transaction pooler, port 6543).
+2. Use the SQLAlchemy form with the psycopg driver and SSL:
+   `postgresql+psycopg://<user>:<password>@<host>:6543/postgres?sslmode=require`
+3. On the server running the backend, set these environment variables (do not commit them):
+   - `MEMORA_DATABASE_URL` — the URL from step 2
+   - `MEMORA_HF_TOKEN` — a Hugging Face access token (optional, enables `/v1/chat`)
+   - `MEMORA_HF_MODEL` — optional, defaults to `meta-llama/Llama-3.1-8B-Instruct`
+4. Start the backend: `uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000`. Tables are created on startup.
+
+The mobile app never receives the database URL or the Hugging Face token.

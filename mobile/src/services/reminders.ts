@@ -109,3 +109,25 @@ export async function syncReminders(actions: readonly ActionItem[], now: Date): 
 export async function cancelAllReminders(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
 }
+
+/** Number of reminders and nudges the OS currently holds for MEMORA. */
+export async function countScheduledNotifications(): Promise<number> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  return scheduled.length;
+}
+
+/** Schedules a notification one minute from now, to check that the phone delivers MEMORA alerts. */
+export async function scheduleTestReminder(): Promise<void> {
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'MEMORA test reminder',
+      body: 'If you can read this, reminders reach your phone.',
+      sound: 'default',
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: new Date(Date.now() + 60_000),
+      channelId: REMINDER_CHANNEL_ID,
+    },
+  });
+}

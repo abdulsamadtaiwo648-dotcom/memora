@@ -42,6 +42,10 @@ const MemoryContext = createContext<MemoryContextValue | null>(null);
 
 export function MemoryProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MemoryState>(EMPTY_STATE);
+  const stateRef = useRef<MemoryState>(EMPTY_STATE);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
   const [ready, setReady] = useState(false);
   const [reminderPermission, setReminderPermission] = useState<ReminderPermission>('undetermined');
   const [nudgeWhenEmpty, setNudgeState] = useState(true);
@@ -172,15 +176,11 @@ export function MemoryProvider({ children }: { children: ReactNode }) {
       }
 
       const now = new Date();
-      let created: { memory: MemoryEntry; action: ActionItem | null } | null = null;
-      setState((current) => {
-        const result = applyCapture(current, request, now);
-        created = { memory: result.memory, action: result.action };
-        return result.state;
-      });
-      if (created === null) return { ok: false, reason: 'Could not save. Try again.' };
-      const saved: { memory: MemoryEntry; action: ActionItem | null } = created;
-      return { ok: true, memory: saved.memory, action: saved.action };
+      // Compute from the latest saved state directly, so the result never depends on when React runs an updater.
+      const result = applyCapture(stateRef.current, request, now);
+      stateRef.current = result.state;
+      setState(result.state);
+      return { ok: true, memory: result.memory, action: result.action };
     },
     [reminderPermission],
   );

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Body, Button, Card, Notice, Screen, SectionLabel } from '../components/ui';
 import { isVoiceAvailable } from '../services/speech';
+import { countScheduledNotifications, scheduleTestReminder } from '../services/reminders';
 import { useMemoryStore } from '../state/MemoryProvider';
 import { colors, space, type as typography } from '../theme/tokens';
 
@@ -18,6 +19,35 @@ export default function SettingsScreen() {
   const { reminderPermission, requestReminders, clearEverything, memories, nudgeWhenEmpty, setNudgeWhenEmpty } = useMemoryStore();
   const [busy, setBusy] = useState(false);
   const voice = isVoiceAvailable();
+  const [scheduledCount, setScheduledCount] = useState<number | null>(null);
+  const [testStatus, setTestStatus] = useState<string | null>(null);
+
+  async function refreshCount() {
+    setScheduledCount(await countScheduledNotifications().catch(() => null));
+  }
+
+  useEffect(() => {
+    let active = true;
+    countScheduledNotifications()
+      .catch(() => null)
+      .then((count) => {
+        if (active) setScheduledCount(count);
+      });
+    return () => {
+      active = false;
+    };
+  }, [memories.length, reminderPermission]);
+
+  async function sendTest() {
+    setTestStatus(null);
+    try {
+      await scheduleTestReminder();
+      setTestStatus('Test scheduled. It should appear in about one minute. You can close the app.');
+      await refreshCount();
+    } catch {
+      setTestStatus('Could not schedule the test. Allow notifications first.');
+    }
+  }
 
   async function allow() {
     setBusy(true);
@@ -66,6 +96,12 @@ export default function SettingsScreen() {
               thumbColor={colors.text}
             />
           </View>
+        </Card>
+
+        <Card>
+          <Body muted>Scheduled on this phone: {scheduledCount === null ? 'unknown' : scheduledCount}</Body>
+          <Button label="Send a test reminder in 1 minute" variant="secondary" onPress={() => void sendTest()} style={styles.spaced} />
+          {testStatus ? <Body muted>{testStatus}</Body> : null}
         </Card>
 
         <SectionLabel>Voice</SectionLabel>

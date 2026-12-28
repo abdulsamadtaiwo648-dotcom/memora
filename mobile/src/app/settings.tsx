@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Body, Button, Card, Notice, Screen, SectionLabel } from '../components/ui';
 import { isVoiceAvailable } from '../services/speech';
@@ -15,7 +15,7 @@ const PERMISSION_TEXT = {
 } as const;
 
 export default function SettingsScreen() {
-  const { reminderPermission, requestReminders, clearEverything, memories } = useMemoryStore();
+  const { reminderPermission, requestReminders, clearEverything, memories, nudgeWhenEmpty, setNudgeWhenEmpty } = useMemoryStore();
   const [busy, setBusy] = useState(false);
   const voice = isVoiceAvailable();
 
@@ -53,6 +53,19 @@ export default function SettingsScreen() {
           {reminderPermission !== 'granted' ? (
             <Button label="Allow notifications" onPress={() => void allow()} disabled={busy} style={styles.spaced} />
           ) : null}
+          <View style={styles.switchRow}>
+            <View style={styles.switchText}>
+              <Body>No tasks nudge</Body>
+              <Body muted>When nothing is pending, MEMORA sends a reminder every 5 minutes to tell you so.</Body>
+            </View>
+            <Switch
+              accessibilityLabel="Remind me every 5 minutes when I have no tasks"
+              value={nudgeWhenEmpty}
+              onValueChange={setNudgeWhenEmpty}
+              trackColor={{ false: colors.surfaceRaised, true: colors.accent }}
+              thumbColor={colors.text}
+            />
+          </View>
         </Card>
 
         <SectionLabel>Voice</SectionLabel>
@@ -111,6 +124,16 @@ const styles = StyleSheet.create({
   },
   spaced: {
     marginTop: space.md,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    marginTop: space.lg,
+  },
+  switchText: {
+    flex: 1,
+    gap: space.xs,
   },
   footer: {
     ...typography.caption,

@@ -89,6 +89,8 @@ export default function HomeScreen() {
         <Card style={styles.quickCard}>
           <QuickRow icon="create-outline" title="Type an instruction" subtitle="Write it down instead" onPress={() => router.push('/capture/text')} />
           <View style={styles.divider} />
+          <QuickRow icon="chatbubble-ellipses-outline" title="Chat with MEMORA" subtitle="Ask, plan or tell me something" onPress={() => router.push('/chat')} />
+          <View style={styles.divider} />
           <QuickRow icon="search-outline" title="Search memories" subtitle="Only returns what you saved" onPress={() => router.push('/search')} />
           <View style={styles.divider} />
           <QuickRow icon="time-outline" title="Memory history" subtitle="Everything captured, newest first" onPress={() => router.push('/history')} />

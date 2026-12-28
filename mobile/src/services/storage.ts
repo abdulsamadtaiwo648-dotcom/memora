@@ -30,3 +30,26 @@ export async function saveState(state: MemoryState): Promise<void> {
 export async function clearState(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY);
 }
+
+const SETTINGS_KEY = 'memora.settings.v1';
+
+export interface AppSettings {
+  nudgeWhenEmpty: boolean;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = { nudgeWhenEmpty: true };
+
+export async function loadSettings(): Promise<AppSettings> {
+  const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+  if (raw === null) return DEFAULT_SETTINGS;
+  try {
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    return { nudgeWhenEmpty: typeof parsed.nudgeWhenEmpty === 'boolean' ? parsed.nudgeWhenEmpty : true };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export async function saveSettings(settings: AppSettings): Promise<void> {
+  await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}

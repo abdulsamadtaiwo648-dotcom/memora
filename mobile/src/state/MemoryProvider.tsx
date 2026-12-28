@@ -3,7 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { applyCapture, completeAction, deleteMemory, EMPTY_STATE, recordScheduling, setActionDueAt, snoozeAction, validateCapture, type CaptureRequest } from '../core/store';
 import type { ActionItem, MemoryEntry, MemoryState } from '../core/types';
-import { loadState, saveState, clearState } from '../services/storage';
+import { loadState, saveState, clearState, loadSettings, saveSettings } from '../services/storage';
+import { syncNudge } from '../services/nudges';
+import { shouldNudge } from '../core/nudge';
 import {
   ACTION_DONE,
   ACTION_SNOOZE,
@@ -25,6 +27,8 @@ export interface MemoryContextValue {
   memories: MemoryEntry[];
   actions: ActionItem[];
   reminderPermission: ReminderPermission;
+  nudgeWhenEmpty: boolean;
+  setNudgeWhenEmpty: (enabled: boolean) => void;
   requestReminders: () => Promise<ReminderPermission>;
   saveCapture: (request: CaptureRequest) => Promise<SaveResult>;
   completeReminder: (actionId: string) => void;
@@ -40,6 +44,7 @@ export function MemoryProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MemoryState>(EMPTY_STATE);
   const [ready, setReady] = useState(false);
   const [reminderPermission, setReminderPermission] = useState<ReminderPermission>('undetermined');
+  const [nudgeWhenEmpty, setNudgeState] = useState(true);
   const [syncTick, setSyncTick] = useState(0);
   const syncing = useRef(false);
   const syncQueued = useRef(false);
@@ -50,12 +55,14 @@ export function MemoryProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       await configureReminders().catch(() => undefined);
-      const [loaded, permission] = await Promise.all([
+      const [loaded, permission, settings] = await Promise.all([
         loadState(),
         getReminderPermission().catch(() => 'undetermined' as const),
+        loadSettings(),
       ]);
       if (cancelled) return;
       setState(loaded);
+      setNudgeState(settings.nudgeWhenEmpty);
       setReminderPermission(permission);
       setReady(true);
     })();
@@ -137,6 +144,17 @@ export function MemoryProvider({ children }: { children: ReactNode }) {
     })().catch(() => undefined);
   }, [ready, handleResponse]);
 
+  // Keep the "no tasks" nudge in step with the stored tasks and the setting.
+  useEffect(() => {
+    if (!ready) return;
+    syncNudge(shouldNudge(state.actions, nudgeWhenEmpty)).catch(() => undefined);
+  }, [ready, state.actions, nudgeWhenEmpty]);
+
+  const setNudgeWhenEmpty = useCallback((enabled: boolean) => {
+    setNudgeState(enabled);
+    saveSettings({ nudgeWhenEmpty: enabled }).catch(() => undefined);
+  }, []);
+
   const requestReminders = useCallback(async () => {
     const permission = await requestReminderPermission();
     setReminderPermission(permission);
@@ -195,6 +213,8 @@ export function MemoryProvider({ children }: { children: ReactNode }) {
       memories: state.memories,
       actions: state.actions,
       reminderPermission,
+      nudgeWhenEmpty,
+      setNudgeWhenEmpty,
       requestReminders,
       saveCapture,
       completeReminder,
@@ -203,7 +223,7 @@ export function MemoryProvider({ children }: { children: ReactNode }) {
       deleteEntry,
       clearEverything,
     }),
-    [ready, state, reminderPermission, requestReminders, saveCapture, completeReminder, snoozeReminder, setReminderTime, deleteEntry, clearEverything],
+    [ready, state, reminderPermission, nudgeWhenEmpty, setNudgeWhenEmpty, requestReminders, saveCapture, completeReminder, snoozeReminder, setReminderTime, deleteEntry, clearEverything],
   );
 
   return <MemoryContext.Provider value={value}>{children}</MemoryContext.Provider>;
